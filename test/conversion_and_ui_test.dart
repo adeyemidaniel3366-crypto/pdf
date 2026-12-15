@@ -37,7 +37,7 @@ void main() {
 
   group('Settings Models Tests', () {
     test('WatermarkSettings copies and handles positions correctly', () {
-      final defaultWm = WatermarkSettings.disabled;
+      const defaultWm = WatermarkSettings.disabled;
       expect(defaultWm.enabled, isFalse);
 
       final activeWm = defaultWm.copyWith(
@@ -52,14 +52,14 @@ void main() {
     });
 
     test('CompressionSettings calculates target bytes correctly', () {
-      final comp = CompressionSettings(enabled: true, targetKilobytes: 2048);
+      const comp = CompressionSettings(enabled: true, targetKilobytes: 2048);
       expect(comp.enabled, isTrue);
       expect(comp.targetBytes, equals(2048 * 1024));
       expect(comp.targetMegabytes, equals(2.0));
     });
 
     test('PdfProtectionSettings defaults and copyWith', () {
-      final prot = PdfProtectionSettings.disabled;
+      const prot = PdfProtectionSettings.disabled;
       expect(prot.enabled, isFalse);
 
       final activeProt = prot.copyWith(

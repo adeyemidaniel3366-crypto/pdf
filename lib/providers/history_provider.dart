@@ -138,4 +138,32 @@ class HistoryProvider extends ChangeNotifier {
   String exportHistoryJson() {
     return jsonEncode(_records.map((r) => r.toMap()).toList());
   }
+
+  Future<void> importHistoryJson(String source) async {
+    await _initialization;
+    final decoded = jsonDecode(source);
+    if (decoded is! List) {
+      throw const FormatException('The history backup is not a JSON list.');
+    }
+
+    final imported = decoded
+        .whereType<Map>()
+        .map((map) => ConversionRecord.fromMap(
+              map.cast<String, dynamic>(),
+            ))
+        .toList();
+    if (imported.isEmpty) return;
+
+    final byId = <String, ConversionRecord>{};
+    for (final record in [...imported, ..._records]) {
+      byId[record.id] = record;
+    }
+    _records = byId.values.toList()
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    if (_records.length > 100) {
+      _records = _records.sublist(0, 100);
+    }
+    await _save();
+    notifyListeners();
+  }
 }

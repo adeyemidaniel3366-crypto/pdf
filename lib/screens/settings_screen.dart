@@ -387,6 +387,31 @@ class SettingsScreen extends StatelessWidget {
                         subtitle: const Text('Permanently remove all local conversion records.'),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () async {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialogContext) => AlertDialog(
+                              title: const Text('Clear conversion history?'),
+                              content: const Text(
+                                'This removes all local conversion records. Saved output files are not deleted.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(false),
+                                  child: const Text('Cancel'),
+                                ),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(true),
+                                  child: const Text('Clear'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed != true) return;
                           await context.read<HistoryProvider>().clearHistory();
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -412,6 +437,70 @@ class SettingsScreen extends StatelessWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(content: Text('Settings & history JSON copied to clipboard.')),
                             );
+                          }
+                        },
+                      ),
+                      const Divider(height: 1, indent: 56),
+                      ListTile(
+                        leading: const Icon(Icons.upload_rounded, color: Color(0xFF2563EB)),
+                        title: const Text('Import Settings & History'),
+                        subtitle: const Text('Paste an exported AeroConvert backup.'),
+                        trailing: const Icon(Icons.paste_rounded, size: 18),
+                        onTap: () async {
+                          final clipboard = await Clipboard.getData(
+                            Clipboard.kTextPlain,
+                          );
+                          final payload = clipboard?.text?.trim();
+                          if (payload == null || payload.isEmpty) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Clipboard does not contain a backup.'),
+                                ),
+                              );
+                            }
+                            return;
+                          }
+
+                          try {
+                            final decoded = jsonDecode(payload);
+                            if (decoded is! Map) {
+                              throw const FormatException(
+                                'Invalid AeroConvert backup.',
+                              );
+                            }
+                            final backup =
+                                decoded.cast<String, dynamic>();
+                            if (backup['settings'] is Map) {
+                              await settings.importSettingsJson(
+                                jsonEncode(backup['settings']),
+                              );
+                            }
+                            if (backup['history'] is List) {
+                              await context
+                                  .read<HistoryProvider>()
+                                  .importHistoryJson(
+                                    jsonEncode(backup['history']),
+                                  );
+                            }
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Settings and history imported successfully.',
+                                  ),
+                                ),
+                              );
+                            }
+                          } catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Could not import backup: $error'),
+                                  backgroundColor: Colors.redAccent,
+                                ),
+                              );
+                            }
                           }
                         },
                       ),

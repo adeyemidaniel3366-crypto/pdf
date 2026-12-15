@@ -20,6 +20,7 @@ import '../providers/settings_provider.dart';
 import '../providers/history_provider.dart';
 import '../providers/share_intent_provider.dart';
 import '../widgets/vibrant_icon_button.dart';
+import '../widgets/app_motion.dart';
 import 'settings_screen.dart';
 import 'recent_conversions_screen.dart';
 import 'package:provider/provider.dart';
@@ -91,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen>
       _phase = ConvertPhase.idle;
       _outputFileName = '';
       _compression = settings.defaultCompressionEnabled
-          ? CompressionSettings(enabled: true, targetKilobytes: 2048)
+          ? const CompressionSettings(enabled: true, targetKilobytes: 2048)
           : CompressionSettings.disabled;
       _watermark = WatermarkSettings(
         enabled: settings.defaultWatermark.isNotEmpty,
@@ -134,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen>
       _phase = ConvertPhase.idle;
       _outputFileName = '';
       _compression = settings.defaultCompressionEnabled
-          ? CompressionSettings(enabled: true, targetKilobytes: 2048)
+          ? const CompressionSettings(enabled: true, targetKilobytes: 2048)
           : CompressionSettings.disabled;
       _watermark = WatermarkSettings(
         enabled: settings.defaultWatermark.isNotEmpty,
@@ -170,6 +171,32 @@ class _HomeScreenState extends State<HomeScreen>
     final tool = _selectedTool;
     if (tool == null) return;
 
+    final unique = <PlatformFile>[];
+    var duplicateCount = 0;
+    for (final file in files) {
+      final isDuplicate = unique.any((existing) {
+        if (existing.path != null &&
+            file.path != null &&
+            existing.path!.isNotEmpty &&
+            file.path!.isNotEmpty) {
+          return existing.path == file.path;
+        }
+        return existing.name == file.name && existing.size == file.size;
+      });
+      if (isDuplicate) {
+        duplicateCount++;
+      } else {
+        unique.add(file);
+      }
+    }
+    files = unique;
+
+    if (duplicateCount > 0) {
+      _showInfo(
+        '$duplicateCount duplicate ${duplicateCount == 1 ? 'file was' : 'files were'} skipped.',
+      );
+    }
+
     final allowed = tool.accept
         .split(',')
         .map(
@@ -190,31 +217,27 @@ class _HomeScreenState extends State<HomeScreen>
           .toList();
     }
 
-    // File size validation (max 10MB per file)
-    const maxSize = 10 * 1024 * 1024; // 10MB
-    final oversized = files.where((f) => (f.size) > maxSize).toList();
+    // Keep large-file handling visible without rejecting files at an arbitrary limit.
+    final oversized = files
+        .where((f) => f.size > 50 * 1024 * 1024)
+        .toList();
 
     if (oversized.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
-          '⚠️ Some files exceed 10MB limit: ${oversized.map((f) => f.name).join(", ")}',
+          'Large files detected (>50 MB): ${oversized.map((f) => f.name).join(", ")}. Processing may take longer.',
           style: GoogleFonts.inter(fontSize: 13),
         ),
         backgroundColor: Colors.orange,
+        duration: const Duration(seconds: 5),
       ));
-      final validFiles = files.where((f) => (f.size) <= maxSize).toList();
-      setState(() {
-        _files = validFiles;
-        _selectedFormat = _suggestFormatForFiles(_selectedTool, validFiles) ??
-            _selectedFormat;
-      });
-    } else {
-      setState(() {
-        _files = files;
-        _selectedFormat =
-            _suggestFormatForFiles(_selectedTool, files) ?? _selectedFormat;
-      });
     }
+
+    setState(() {
+      _files = files;
+      _selectedFormat =
+          _suggestFormatForFiles(_selectedTool, files) ?? _selectedFormat;
+    });
   }
 
   void _onFormatSelected(String fmt) {
@@ -473,13 +496,28 @@ class _HomeScreenState extends State<HomeScreen>
                       const SizedBox(height: 32),
                       _HeroText(isDark: isDark),
                       const SizedBox(height: 36),
-                      _StepDots(step: _currentStep(), isDark: isDark),
+                      AppEntrance(
+                        delay: const Duration(milliseconds: 80),
+                        child: _StepDots(
+                          step: _currentStep(),
+                          isDark: isDark,
+                        ),
+                      ),
                       const SizedBox(height: 24),
-                      _SectionLabel('① Select Conversion Tool', isDark: isDark),
+                      AppEntrance(
+                        delay: const Duration(milliseconds: 140),
+                        child: _SectionLabel(
+                          '① Select Conversion Tool',
+                          isDark: isDark,
+                        ),
+                      ),
                       const SizedBox(height: 16),
-                      _ToolGrid(
-                        selected: _selectedTool,
-                        onSelect: _onToolSelected,
+                      AppEntrance(
+                        delay: const Duration(milliseconds: 200),
+                        child: _ToolGrid(
+                          selected: _selectedTool,
+                          onSelect: _onToolSelected,
+                        ),
                       ),
                       if (_selectedTool != null &&
                           _phase == ConvertPhase.idle) ...[
@@ -511,6 +549,14 @@ class _HomeScreenState extends State<HomeScreen>
                                   files: _files,
                                   rotations: _rotations,
                                   isDark: isDark,
+                                  onRemoveAll: () {
+                                    setState(() {
+                                      _files.clear();
+                                      _rotations.clear();
+                                      _selectedFormat =
+                                          _selectedTool?.formats.first;
+                                    });
+                                  },
                                   onRemove: (file) {
                                     setState(() {
                                       _files.remove(file);
@@ -1279,6 +1325,7 @@ class _FilePreviewGrid extends StatelessWidget {
   final bool isDark;
   final ValueChanged<PlatformFile> onRemove;
   final ValueChanged<PlatformFile> onRotate;
+  final VoidCallback onRemoveAll;
   final void Function(int oldIndex, int newIndex)? onReorder;
 
   const _FilePreviewGrid({
@@ -1287,6 +1334,7 @@ class _FilePreviewGrid extends StatelessWidget {
     required this.isDark,
     required this.onRemove,
     required this.onRotate,
+    required this.onRemoveAll,
     this.onReorder,
   });
 
@@ -1309,16 +1357,20 @@ class _FilePreviewGrid extends StatelessWidget {
         Row(
           children: [
             Expanded(child: _SectionLabel('Selected Files', isDark: isDark)),
-            Text(
-              files.length > 1
-                  ? '${files.length} files • Hold & drag to reorder'
-                  : '1 file',
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white38 : const Color(0xFF64748B),
+            if (files.length > 1)
+              TextButton(
+                onPressed: onRemoveAll,
+                child: const Text('Remove all'),
+              )
+            else
+              Text(
+                '1 file',
+                style: GoogleFonts.inter(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white38 : const Color(0xFF64748B),
+                ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 12),

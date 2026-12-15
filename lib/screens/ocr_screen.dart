@@ -128,7 +128,13 @@ class _OcrScreenState extends State<OcrScreen> {
       try {
         extracted = await runOcr(platformFile, _selectedImageBytes!);
       } catch (nativeErr) {
-        extracted = _extractFallbackText();
+        extracted = '';
+        if (mounted) {
+          setState(() {
+            _errorMessage =
+                'OCR could not extract text. Check the image or try another language.';
+          });
+        }
       }
 
       setState(() {

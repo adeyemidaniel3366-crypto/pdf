@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,19 +35,20 @@ void main() {
       expect(allowed.contains('sh'), isFalse);
     });
 
-    test('File-size validation flags oversized and empty files', () {
-      const maxAllowedSize = 10 * 1024 * 1024; // 10MB
-      final validSize = 5 * 1024 * 1024;
-      final oversized = 12 * 1024 * 1024;
-      final emptySize = 0;
+    test('File-size validation warns only about very large and empty files',
+        () {
+      const largeFileWarningBytes = 50 * 1024 * 1024;
+      const validSize = 12 * 1024 * 1024;
+      const largeSize = 64 * 1024 * 1024;
+      const emptySize = 0;
 
-      expect(validSize <= maxAllowedSize && validSize > 0, isTrue);
-      expect(oversized <= maxAllowedSize, isFalse);
+      expect(validSize > 0 && validSize <= largeFileWarningBytes, isTrue);
+      expect(largeSize > largeFileWarningBytes, isTrue);
       expect(emptySize > 0, isFalse);
     });
 
     test('Custom filename sanitization removes forbidden path characters', () {
-      final dirtyName = 'my/illegal:file*name?with"chars<and>pipe|end.';
+      const dirtyName = 'my/illegal:file*name?with"chars<and>pipe|end.';
       final cleanName = dirtyName
           .trim()
           .replaceAll(RegExp(r'[<>:"/\\|?*]'), '_')
@@ -94,7 +95,8 @@ void main() {
       expect(fromJson.outputSizeBytes, equals(2048));
     });
 
-    test('HistoryProvider creates, persists, deletes, and clears records', () async {
+    test('HistoryProvider creates, persists, deletes, and clears records',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final historyProvider = HistoryProvider();
       await Future.delayed(const Duration(milliseconds: 30));
@@ -137,7 +139,9 @@ void main() {
   });
 
   group('Settings Persistence, Consent & Self-Healing Tests', () {
-    test('SettingsProvider initializes defaults and repairs corrupted entries safely', () async {
+    test(
+        'SettingsProvider initializes defaults and repairs corrupted entries safely',
+        () async {
       SharedPreferences.setMockInitialValues({
         'themeMode': 'invalid_theme_mode_corrupted',
         'defaultCompression': 'super_ultra_high_nonexistent',
@@ -150,11 +154,14 @@ void main() {
 
       expect(settings.themeMode, equals(ThemeMode.dark));
       expect(settings.defaultCompression, equals('medium'));
-      expect(settings.defaultWatermarkPosition, equals(WatermarkPosition.bottomRight));
+      expect(settings.defaultWatermarkPosition,
+          equals(WatermarkPosition.bottomRight));
       expect(settings.languageCode, equals('en'));
     });
 
-    test('SettingsProvider updates and toggles consent, language, and favorites', () async {
+    test(
+        'SettingsProvider updates and toggles consent, language, and favorites',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final settings = SettingsProvider();
       await Future.delayed(const Duration(milliseconds: 30));
@@ -171,6 +178,26 @@ void main() {
       expect(settings.favoriteTools.contains('pdf_to_word'), isFalse);
       await settings.toggleFavoriteTool('pdf_to_word');
       expect(settings.favoriteTools.contains('pdf_to_word'), isTrue);
+    });
+
+    test('SettingsProvider imports a valid backup', () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = SettingsProvider();
+      await settings.ensureInitialized();
+
+      await settings.importSettingsJson(
+        '{"themeMode":"light","languageCode":"fr","defaultCompression":"high",'
+        '"defaultCompressionEnabled":true,"defaultWatermark":"Private",'
+        '"favoriteTools":["merge_pdf","ocr_scan"]}',
+      );
+
+      expect(settings.themeMode, equals(ThemeMode.light));
+      expect(settings.languageCode, equals('fr'));
+      expect(settings.defaultCompression, equals('high'));
+      expect(settings.defaultCompressionEnabled, isTrue);
+      expect(settings.defaultWatermark, equals('Private'));
+      expect(settings.favoriteTools, contains('merge_pdf'));
+      expect(settings.favoriteTools, contains('ocr_scan'));
     });
   });
 
@@ -209,7 +236,8 @@ void main() {
       final font = PdfStandardFont(PdfFontFamily.helvetica, 12);
       for (int i = 1; i <= pageCount; i++) {
         final page = doc.pages.add();
-        page.graphics.drawString('Test Page $i', font, bounds: const Rect.fromLTWH(20, 20, 200, 30));
+        page.graphics.drawString('Test Page $i', font,
+            bounds: const Rect.fromLTWH(20, 20, 200, 30));
       }
       final bytes = Uint8List.fromList(doc.saveSync());
       doc.dispose();
@@ -277,7 +305,8 @@ void main() {
       expect(verifyDoc.documentInformation.title, equals('Quarterly Report'));
       expect(verifyDoc.documentInformation.author, equals('AeroConvert Agent'));
       expect(verifyDoc.documentInformation.subject, equals('Finance'));
-      expect(verifyDoc.documentInformation.keywords, equals('q3, 2026, profit'));
+      expect(
+          verifyDoc.documentInformation.keywords, equals('q3, 2026, profit'));
       verifyDoc.dispose();
     });
 
@@ -296,7 +325,8 @@ void main() {
       );
       expect(protected.isNotEmpty, isTrue);
 
-      final openedDoc = PdfDocument(inputBytes: protected, password: 'UserSecret123');
+      final openedDoc =
+          PdfDocument(inputBytes: protected, password: 'UserSecret123');
       expect(openedDoc.pages.count, equals(1));
       openedDoc.dispose();
     });
@@ -315,7 +345,7 @@ void main() {
     });
 
     test('OCR export format enum contains all required formats', () {
-      final formats = OcrExportFormat.values;
+      const formats = OcrExportFormat.values;
       expect(formats.contains(OcrExportFormat.txt), isTrue);
       expect(formats.contains(OcrExportFormat.docx), isTrue);
       expect(formats.contains(OcrExportFormat.pdf), isTrue);
@@ -324,7 +354,8 @@ void main() {
   });
 
   group('Localization Coverage Tests', () {
-    test('AppLocalizations translates keys across all 5 supported languages', () {
+    test('AppLocalizations translates keys across all 5 supported languages',
+        () {
       final locales = [
         const Locale('en'),
         const Locale('yo'),

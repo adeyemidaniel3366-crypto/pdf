@@ -5,19 +5,41 @@ import 'package:file_picker/file_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 const String _envOcrApiKey = String.fromEnvironment(
   'OCR_SPACE_API_KEY',
-  defaultValue: 'helloworld',
+  defaultValue: '',
 );
 
 String? _customOcrApiKey;
-void setCustomOcrApiKey(String? key) {
-  final trimmed = key?.trim();
-  _customOcrApiKey = (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
+SharedPreferences? _prefs;
+
+Future<void> _initPrefs() async {
+  _prefs ??= await SharedPreferences.getInstance();
+  _customOcrApiKey = _prefs?.getString('customOcrApiKey');
 }
 
-String get _activeOcrApiKey => _customOcrApiKey ?? _envOcrApiKey;
+void setCustomOcrApiKey(String? key) async {
+  await _initPrefs();
+  final trimmed = key?.trim();
+  _customOcrApiKey = (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
+  if (_customOcrApiKey == null) {
+    await _prefs?.remove('customOcrApiKey');
+  } else {
+    await _prefs?.setString('customOcrApiKey', _customOcrApiKey!);
+  }
+}
+
+String get _activeOcrApiKey {
+  if (_customOcrApiKey != null && _customOcrApiKey!.isNotEmpty) {
+    return _customOcrApiKey!;
+  }
+  if (_envOcrApiKey.isNotEmpty) {
+    return _envOcrApiKey;
+  }
+  throw Exception('OCR API key not configured. Please set OCR_SPACE_API_KEY environment variable or configure a custom key in settings.');
+}
 
 // Hybrid implementation of OCR using local ML Kit with Cloud OCR fallback for high accuracy.
 Future<String> runOcr(PlatformFile file, Uint8List bytes) async {

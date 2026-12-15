@@ -93,7 +93,7 @@ class _UploadZoneState extends State<UploadZone> {
     final result = await Navigator.push<List<PlatformFile>>(
       context,
       MaterialPageRoute(
-        builder: (_) => CameraScreen(
+        builder: (_) => const CameraScreen(
             multiPage: true), // Always allow multi-page for scanning
         fullscreenDialog: true,
       ),

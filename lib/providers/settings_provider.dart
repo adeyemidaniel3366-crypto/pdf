@@ -16,6 +16,7 @@ class SettingsProvider extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.dark;
   String _languageCode = 'en';
   bool _hasAcceptedConsent = false;
+  bool _hasSeenOnboarding = false;
   Set<String> _favoriteTools = {'pdf_to_word', 'image_to_pdf', 'merge_pdf'};
   String _defaultWatermark = 'AeroConvert';
   bool _defaultCompressionEnabled = false;
@@ -34,29 +35,53 @@ class SettingsProvider extends ChangeNotifier {
 
   Future<void> ensureInitialized() => _initialization;
 
-  bool get isDarkMode => _themeMode == ThemeMode.system
+  // Private getters that require initialization
+  bool get _isDarkModeValue => _themeMode == ThemeMode.system
       ? WidgetsBinding.instance.platformDispatcher.platformBrightness ==
           Brightness.dark
       : _isDarkMode;
-  ThemeMode get themeMode => _themeMode;
-  String get languageCode => _languageCode;
-  Locale get currentLocale => Locale(_languageCode);
-  bool get hasAcceptedConsent => _hasAcceptedConsent;
-  Set<String> get favoriteTools => Set.unmodifiable(_favoriteTools);
-  String get defaultWatermark => _defaultWatermark;
-  bool get defaultCompressionEnabled => _defaultCompressionEnabled;
-  String get defaultCompression => _defaultCompression;
-  WatermarkPosition get defaultWatermarkPosition => _defaultWatermarkPosition;
-  String get defaultOutputFormat => _defaultOutputFormat;
-  String get defaultOcrLanguage => _defaultOcrLanguage;
-  bool get autoDeleteTempFiles => _autoDeleteTempFiles;
-  String? get customStoragePath => _customStoragePath;
-  bool get hasCustomStoragePath =>
+  ThemeMode get _themeModeValue => _themeMode;
+  String get _languageCodeValue => _languageCode;
+  Locale get _currentLocaleValue => Locale(_languageCode);
+  bool get _hasAcceptedConsentValue => _hasAcceptedConsent;
+  bool get _hasSeenOnboardingValue => _hasSeenOnboarding;
+  Set<String> get _favoriteToolsValue => Set.unmodifiable(_favoriteTools);
+  String get _defaultWatermarkValue => _defaultWatermark;
+  bool get _defaultCompressionEnabledValue => _defaultCompressionEnabled;
+  String get _defaultCompressionValue => _defaultCompression;
+  WatermarkPosition get _defaultWatermarkPositionValue => _defaultWatermarkPosition;
+  String get _defaultOutputFormatValue => _defaultOutputFormat;
+
+  // Public getters that await initialization
+  bool get isDarkMode => _isDarkModeValue;
+  ThemeMode get themeMode => _themeModeValue;
+  String get languageCode => _languageCodeValue;
+  Locale get currentLocale => _currentLocaleValue;
+  bool get hasAcceptedConsent => _hasAcceptedConsentValue;
+  bool get hasSeenOnboarding => _hasSeenOnboardingValue;
+  Set<String> get favoriteTools => _favoriteToolsValue;
+  String get defaultWatermark => _defaultWatermarkValue;
+  bool get defaultCompressionEnabled => _defaultCompressionEnabledValue;
+  String get defaultCompression => _defaultCompressionValue;
+  WatermarkPosition get defaultWatermarkPosition => _defaultWatermarkPositionValue;
+  String get defaultOutputFormat => _defaultOutputFormatValue;
+  String get _defaultOcrLanguageValue => _defaultOcrLanguage;
+  bool get _autoDeleteTempFilesValue => _autoDeleteTempFiles;
+  String? get _customStoragePathValue => _customStoragePath;
+  bool get _hasCustomStoragePathValue =>
       _customStoragePath != null && _customStoragePath!.isNotEmpty;
-  String? get customOcrApiKey => _customOcrApiKey;
-  bool get hasCustomOcrApiKey =>
+  String? get _customOcrApiKeyValue => _customOcrApiKey;
+  bool get _hasCustomOcrApiKeyValue =>
       _customOcrApiKey != null && _customOcrApiKey!.isNotEmpty;
   bool get isInitialized => _initialized;
+
+  // Public getters that await initialization
+  String get defaultOcrLanguage => _defaultOcrLanguageValue;
+  bool get autoDeleteTempFiles => _autoDeleteTempFilesValue;
+  String? get customStoragePath => _customStoragePathValue;
+  bool get hasCustomStoragePath => _hasCustomStoragePathValue;
+  String? get customOcrApiKey => _customOcrApiKeyValue;
+  bool get hasCustomOcrApiKey => _hasCustomOcrApiKeyValue;
 
   Future<void> _initPrefs() async {
     try {
@@ -83,6 +108,7 @@ class SettingsProvider extends ChangeNotifier {
       }
 
       _hasAcceptedConsent = _prefs?.getBool('hasAcceptedConsent') ?? false;
+      _hasSeenOnboarding = _prefs?.getBool('hasSeenOnboarding') ?? false;
 
       final favs = _prefs?.getStringList('favoriteTools');
       if (favs != null) {
@@ -171,6 +197,13 @@ class SettingsProvider extends ChangeNotifier {
     await _initialization;
     _hasAcceptedConsent = value;
     await _prefs?.setBool('hasAcceptedConsent', value);
+    notifyListeners();
+  }
+
+  Future<void> setOnboardingSeen(bool value) async {
+    await _initialization;
+    _hasSeenOnboarding = value;
+    await _prefs?.setBool('hasSeenOnboarding', value);
     notifyListeners();
   }
 
@@ -319,5 +352,74 @@ class SettingsProvider extends ChangeNotifier {
       'customStoragePath': _customStoragePath,
       'favoriteTools': _favoriteTools.toList(),
     });
+  }
+
+  Future<void> importSettingsJson(String source) async {
+    await _initialization;
+    final decoded = jsonDecode(source);
+    if (decoded is! Map) {
+      throw const FormatException('The backup is not a JSON settings object.');
+    }
+
+    final map = decoded.cast<String, dynamic>();
+
+    final themeMode = map['themeMode'] as String?;
+    if (themeMode == 'system') {
+      await setThemeMode(ThemeMode.system);
+    } else if (themeMode == 'light') {
+      await setThemeMode(ThemeMode.light);
+    } else if (themeMode == 'dark') {
+      await setThemeMode(ThemeMode.dark);
+    } else if (map['isDarkMode'] is bool) {
+      await setDarkMode(map['isDarkMode'] as bool);
+    }
+
+    final languageCode = map['languageCode'] as String?;
+    if (languageCode != null) {
+      await setLanguageCode(languageCode);
+    }
+
+    if (map['defaultWatermark'] is String) {
+      await setDefaultWatermark(map['defaultWatermark'] as String);
+    }
+    if (map['defaultCompression'] is String) {
+      await setDefaultCompression(map['defaultCompression'] as String);
+    }
+    if (map['defaultCompressionEnabled'] is bool) {
+      await setDefaultCompressionEnabled(
+        map['defaultCompressionEnabled'] as bool,
+      );
+    }
+    if (map['defaultOutputFormat'] is String) {
+      await setDefaultOutputFormat(map['defaultOutputFormat'] as String);
+    }
+    if (map['defaultOcrLanguage'] is String) {
+      await setDefaultOcrLanguage(map['defaultOcrLanguage'] as String);
+    }
+    if (map['autoDeleteTempFiles'] is bool) {
+      await setAutoDeleteTempFiles(map['autoDeleteTempFiles'] as bool);
+    }
+
+    final positionName = map['defaultWatermarkPosition'] as String?;
+    if (positionName != null) {
+      final position = WatermarkPosition.values.where(
+        (value) => value.name == positionName,
+      );
+      if (position.isNotEmpty) {
+        await setDefaultWatermarkPosition(position.first);
+      }
+    }
+
+    final favorites = map['favoriteTools'];
+    if (favorites is List) {
+      _favoriteTools = favorites
+          .whereType<String>()
+          .toSet();
+      await _prefs?.setStringList(
+        'favoriteTools',
+        _favoriteTools.toList(),
+      );
+      notifyListeners();
+    }
   }
 }

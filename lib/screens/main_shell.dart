@@ -9,6 +9,7 @@ import '../providers/share_intent_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/share_intake_service.dart';
 import '../widgets/consent_dialog.dart';
+import '../widgets/first_run_onboarding.dart';
 import 'home_screen.dart';
 import 'pdf_tools_screen.dart';
 import 'ocr_screen.dart';
@@ -60,6 +61,8 @@ class _MainShellState extends State<MainShell>
   Future<void> _runFirstLaunchPrompts() async {
     final settings = context.read<SettingsProvider>();
     await ConsentDialog.showIfNeeded(context);
+    if (!mounted) return;
+    await FirstRunOnboarding.showIfNeeded(context);
     if (!mounted) return;
     try {
       await settings.requestInitialSafAccess();

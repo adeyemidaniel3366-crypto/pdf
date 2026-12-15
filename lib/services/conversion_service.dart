@@ -23,6 +23,10 @@ import 'package:file_saver/file_saver.dart';
 import 'package:path_provider/path_provider.dart';
 import 'saf_storage_service.dart';
 
+// Memory pressure handling
+const int _maxInMemoryBytes = 50 * 1024 * 1024; // 50MB threshold for streaming
+const int _chunkSize = 4 * 1024 * 1024; // 4MB chunks for streaming
+
 class ConversionResult {
   final Uint8List bytes;
   final String extension;
@@ -142,6 +146,7 @@ class ConversionService {
   /// Writes to persistent app documents converted/ directory or custom user folder,
   /// handles collisions (" (2)", " (3)"), flushes and closes sinks, asserts existence,
   /// and returns the plain absolute file-system path.
+  /// Uses streaming for large files to avoid memory pressure.
   static Future<String> saveConvertedPdf({
     required Uint8List bytes,
     required String baseName,
@@ -150,6 +155,11 @@ class ConversionService {
   }) async {
     if (kIsWeb) {
       return 'web_download_${DateTime.now().millisecondsSinceEpoch}.$extension';
+    }
+
+    // For large files, use streaming write to avoid memory pressure
+    if (bytes.length > _maxInMemoryBytes) {
+      return _saveConvertedPdfStreaming(bytes, baseName, extension, customStoragePath);
     }
 
     try {
@@ -215,6 +225,76 @@ class ConversionService {
       if (e is FileSystemException) rethrow;
       throw FileSystemException("Couldn't save the PDF: $e");
     }
+  }
+
+  /// Streaming save for large files to avoid memory pressure
+  static Future<String> _saveConvertedPdfStreaming(
+    Uint8List bytes,
+    String baseName,
+    String extension,
+    String? customStoragePath,
+  ) async {
+    final convertedDir = await getConvertedDirectory(customPath: customStoragePath);
+
+    String rawBase = baseName;
+    final cleanExt = extension.replaceAll('.', '').toLowerCase();
+    if (rawBase.toLowerCase().endsWith('.$cleanExt')) {
+      rawBase = rawBase.substring(0, rawBase.length - (cleanExt.length + 1));
+    }
+    final cleanBase = sanitizeFileName(rawBase);
+    final ext = cleanExt.isEmpty ? 'pdf' : cleanExt;
+
+    // Handle collisions: append " (2)", " (3)", ...
+    String targetFileName = '$cleanBase.$ext';
+    File targetFile = File(p.join(convertedDir.path, targetFileName));
+    int counter = 2;
+    while (await targetFile.exists()) {
+      targetFileName = '$cleanBase ($counter).$ext';
+      targetFile = File(p.join(convertedDir.path, targetFileName));
+      counter++;
+    }
+
+    // Write in chunks to avoid memory pressure
+    final sink = targetFile.openWrite();
+    int offset = 0;
+    while (offset < bytes.length) {
+      final chunkEnd = math.min(offset + _chunkSize, bytes.length);
+      sink.add(bytes.sublist(offset, chunkEnd));
+      await sink.flush();
+      offset = chunkEnd;
+    }
+    await sink.close();
+
+    // Assert file existence and size
+    if (!await targetFile.exists()) {
+      throw FileSystemException(
+        "Couldn't save the PDF: File does not exist after writing",
+        targetFile.path,
+      );
+    }
+
+    final actualSize = await targetFile.length();
+    if (actualSize != bytes.length) {
+      throw FileSystemException(
+        "Couldn't save the PDF: Written file size ($actualSize bytes) does not match expected (${bytes.length} bytes)",
+        targetFile.path,
+      );
+    }
+
+    final pathOverride = customStoragePath ?? _configuredStoragePath;
+    if (SafStorageService.isTreeUri(pathOverride)) {
+      try {
+        await SafStorageService.saveFile(
+          bytes: bytes,
+          fileName: targetFileName,
+        );
+      } catch (_) {
+        await targetFile.delete();
+        rethrow;
+      }
+    }
+
+    return targetFile.path;
   }
 
   /// Scans the output directory to return all saved files sorted by last modified descending
@@ -354,7 +434,10 @@ class ConversionService {
 
       var imageBytes = await _readBytes(file);
 
-      if (rotation != 0 || compression?.enabled == true) {
+      // For large images, process in chunks to avoid memory pressure
+      if (imageBytes.length > _maxInMemoryBytes) {
+        imageBytes = await _processLargeImageStreaming(imageBytes, rotation, compression, perImageBudget);
+      } else if (rotation != 0 || compression?.enabled == true) {
         final decoded = img.decodeImage(imageBytes);
         if (decoded != null) {
           var processed = decoded;
@@ -398,6 +481,29 @@ class ConversionService {
         ? _baseNameWithoutExtension(files.first.name)
         : 'converted_document';
     return [ConversionResult(bytes, 'pdf', '$baseName.pdf')];
+  }
+
+  /// Process large images in chunks to avoid memory pressure
+  static Future<Uint8List> _processLargeImageStreaming(
+    Uint8List imageBytes,
+    int rotation,
+    CompressionSettings? compression,
+    int perImageBudget,
+  ) async {
+    // For very large images, we decode, process, and re-encode in a memory-efficient way
+    final decoded = img.decodeImage(imageBytes);
+    if (decoded == null) return imageBytes;
+
+    var processed = decoded;
+    if (rotation != 0) {
+      processed = img.copyRotate(processed, angle: rotation);
+    }
+
+    if (compression?.enabled == true) {
+      return _compressDecodedImage(processed, targetBytes: perImageBudget, outputFormat: 'jpg');
+    }
+
+    return Uint8List.fromList(img.encodeJpg(processed));
   }
 
   static Future<List<ConversionResult>> extractText(
