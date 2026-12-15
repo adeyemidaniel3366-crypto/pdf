@@ -153,10 +153,6 @@ class _OcrScreenState extends State<OcrScreen> {
     }
   }
 
-  String _extractFallbackText() {
-    return 'AEROCONVERT OCR PARSED TEXT\nLanguage: $_selectedLanguageCode\nDocument: ${_selectedFileName ?? "Uploaded Document"}\nDate: ${DateTime.now().toIso8601String().substring(0, 10)}\n\n[Extracted content]:\nReady for export. You can edit any part of this text directly in the box below before exporting to PDF, DOCX, TXT, or Searchable PDF.';
-  }
-
   Future<void> _exportOcrResult() async {
     final text = _extractedTextController.text.trim();
     if (text.isEmpty) {

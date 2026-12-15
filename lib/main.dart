@@ -106,7 +106,6 @@ class AeroConvertApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
-    final isDark = settings.isDarkMode;
 
     return MaterialApp(
       title: 'AeroConvert',

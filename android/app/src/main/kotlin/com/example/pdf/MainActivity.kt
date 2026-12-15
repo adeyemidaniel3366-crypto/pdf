@@ -7,7 +7,6 @@ import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
-import androidx.activity.result.contract.ActivityResultContracts
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
@@ -22,41 +21,43 @@ class MainActivity : FlutterActivity() {
     private var pendingSharedIntent: Intent? = null
     private var pendingSharedFiles: List<Map<String, String>>? = null
 
-    private val folderPicker =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val methodResult = pendingFolderResult ?: return@registerForActivityResult
-            pendingFolderResult = null
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != FOLDER_PICKER_REQUEST_CODE) return
+        val methodResult = pendingFolderResult ?: return
+        pendingFolderResult = null
 
-            if (result.resultCode != RESULT_OK) {
-                methodResult.success(null)
-                return@registerForActivityResult
-            }
-
-            val treeUri = result.data?.data
-            if (treeUri == null) {
-                methodResult.error("NO_FOLDER_SELECTED", "No folder was selected.", null)
-                return@registerForActivityResult
-            }
-
-            try {
-                val flags = result.data?.flags ?: 0
-                val accessFlags = flags and
-                    (Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                contentResolver.takePersistableUriPermission(treeUri, accessFlags)
-                getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
-                    .edit()
-                    .putString(TREE_URI_KEY, treeUri.toString())
-                    .apply()
-                methodResult.success(folderInfo(treeUri))
-            } catch (error: Exception) {
-                methodResult.error(
-                    "FOLDER_PERMISSION_FAILED",
-                    "Could not retain access to the selected folder.",
-                    error.message
-                )
-            }
+        if (resultCode != RESULT_OK) {
+            methodResult.success(null)
+            return
         }
+
+        val treeUri = data?.data
+        if (treeUri == null) {
+            methodResult.error("NO_FOLDER_SELECTED", "No folder was selected.", null)
+            return
+        }
+
+        try {
+            val flags = data.flags
+            val accessFlags = flags and
+                (Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            contentResolver.takePersistableUriPermission(treeUri, accessFlags)
+            getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+                .edit()
+                .putString(TREE_URI_KEY, treeUri.toString())
+                .apply()
+            methodResult.success(folderInfo(treeUri))
+        } catch (error: Exception) {
+            methodResult.error(
+                "FOLDER_PERMISSION_FAILED",
+                "Could not retain access to the selected folder.",
+                error.message
+            )
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -261,7 +262,8 @@ class MainActivity : FlutterActivity() {
             )
         }
         try {
-            folderPicker.launch(intent)
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, FOLDER_PICKER_REQUEST_CODE)
         } catch (error: Exception) {
             pendingFolderResult = null
             result.error("PICKER_UNAVAILABLE", error.message, null)
@@ -404,5 +406,6 @@ class MainActivity : FlutterActivity() {
         private const val SHARE_CHANNEL_NAME = "aeroconvert/share_intake"
         private const val PREFERENCES_NAME = "aeroconvert_saf"
         private const val TREE_URI_KEY = "tree_uri"
+        private const val FOLDER_PICKER_REQUEST_CODE = 4201
     }
 }
