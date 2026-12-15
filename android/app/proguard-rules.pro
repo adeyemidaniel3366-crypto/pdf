@@ -1,0 +1,8 @@
+-dontwarn com.google.mlkit.vision.text.**
+-keep class com.google.mlkit.vision.text.** { *; }
+-dontwarn com.google.android.gms.**
+-keep class com.google.android.gms.** { *; }
+-dontwarn io.flutter.**
+-keep class io.flutter.** { *; }
+-dontwarn com.syncfusion.**
+-keep class com.syncfusion.** { *; }

@@ -1,0 +1,25 @@
+﻿00:00 +0: loading C:/Users/adeye/Desktop/pdf/test/widget_test.dart
+00:00 +0: App boot smoke test
+ÔòÉÔòÉÔòí EXCEPTION CAUGHT BY IMAGE RESOURCE SERVICE Ôò×ÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉ
+The following _Exception was thrown resolving an image codec:
+Exception: Invalid image data
+
+When the exception was thrown, this was the stack:
+#0      _futurize (dart:ui/painting.dart:8035:5)
+#1      ImageDescriptor.encoded (dart:ui/painting.dart:7829:12)
+#2      instantiateImageCodecWithSize (dart:ui/painting.dart:2558:60)
+#3      PaintingBinding.instantiateImageCodecWithSize (package:flutter/src/painting/binding.dart:147:15)
+#4      AssetBundleImageProvider._loadAsync (package:flutter/src/painting/image_provider.dart:788:18)
+<asynchronous suspension>
+#5      MultiFrameImageStreamCompleter._handleCodecReady (package:flutter/src/painting/image_stream.dart:1021:3)
+<asynchronous suspension>
+
+Image provider: AssetImage(bundle: null, name: "assets/icons/app_icon.png")
+Image key: AssetBundleImageKey(bundle: PlatformAssetBundle#4f1ac(), name:
+  "assets/icons/app_icon.png", scale: 1.0)
+ÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉ
+00:00 +0 -1: App boot smoke test [E]
+  Test failed. See exception logs above.
+  The test description was: App boot smoke test
+  
+00:00 +0 -1: Some tests failed.
