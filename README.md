@@ -1,4 +1,4 @@
-# AeroConvert 🚀
+# AeroConvert 
 
 **AeroConvert** is a privacy-focused, multi-platform document and media conversion suite built with Flutter. It provides client-side local document conversions, Syncfusion-powered PDF manipulation utilities, and Optical Character Recognition (OCR) across mobile, desktop, and web targets.
 
@@ -21,16 +21,16 @@
 
 ---
 
-## 🌟 Key Features
+## Key Features
 
-### 1. 🔄 Multi-Format Converters (`HomeScreen`)
+### 1. Multi-Format Converters (`HomeScreen`)
 - **PDF & Office Converters:** PDF ↔ DOCX, PDF → Image (`PNG`, `JPG`, `WEBP`), Images → PDF.
 - **E-Book Converters:** EPUB ↔ PDF.
 - **Image Format Conversion:** HEIC → JPG, multi-image batch conversion.
 - **Compression:** Multi-level compression (`Low`, `Medium`, `High`) with target file size estimation.
 - **Storage Flexibility:** Custom output folder selection via Android Storage Access Framework (SAF) (`SafStorageService`) or desktop directory picker.
 
-### 2. 📑 Dedicated PDF Tools (`PdfToolsScreen`)
+### 2. Dedicated PDF Tools (`PdfToolsScreen`)
 - **Merge PDFs:** Combine multiple PDF documents into a single PDF.
 - **Split PDFs:** Split by custom page ranges (e.g., `1-2, 3-5`).
 - **Extract Pages:** Extract specific individual pages.
@@ -40,13 +40,13 @@
 - **Password Protection:** User/owner password encryption and print/copy permission flags.
 - **Metadata & Annotations:** Edit Title, Author, Subject, Keywords, and add review header notes.
 
-### 3. 🔍 OCR & Document Scanner (`OcrScreen`, `CameraScreen`)
+### 3. OCR & Document Scanner (`OcrScreen`, `CameraScreen`)
 - **Hybrid Native OCR:** On-device Google ML Kit text recognition (`google_mlkit_text_recognition`) with OCR.space cloud fallback (`ocr_service_native.dart`).
 - **Multi-Language Support:** English (`en`), French (`fr`), Yoruba (`yo`), Hausa (`ha`), Igbo (`ig`), Spanish (`es`), and German (`de`).
 - **Multi-Format Export:** Export recognized text to `.txt`, `.docx`, or `.pdf`.
 - **Camera & Edge-Detection Scanner:** Live camera capture (`camera`) and native document edge-detection (`cunning_document_scanner`).
 
-### 4. 🛡️ Privacy Center & Settings (`PrivacyCenterScreen`, `SettingsScreen`)
+### 4.  Privacy Center & Settings (`PrivacyCenterScreen`, `SettingsScreen`)
 - **System / OLED Black / Light Themes:** Pure `#000000` OLED black dark mode, pure `#FFFFFF` light mode, and `ThemeMode.system` sync.
 - **Local History & Settings Export:** Persistent local conversion history with JSON export to clipboard.
 - **Localization:** English (`en`), Yoruba (`yo`), Hausa (`ha`), Igbo (`ig`), and French (`fr`).
@@ -54,7 +54,7 @@
 
 ---
 
-## 🛠️ Architecture & Project Structure
+##  Architecture & Project Structure
 
 ```text
 lib/
@@ -111,7 +111,7 @@ lib/
 
 ---
 
-## 📱 Platform Support Matrix
+## Platform Support Matrix
 
 | Platform | Local Conversions | PDF Tools | OCR Text Extraction | Camera / Doc Scanner |
 | :--- | :---: | :---: | :---: | :---: |
@@ -122,7 +122,7 @@ lib/
 
 ---
 
-## 🚀 Getting Started
+##  Getting Started
 
 ### Prerequisites
 - **Flutter SDK:** `3.47.4` (Dart `3.13.3`+, `sdk: '>=3.0.0 <4.0.0'`)
@@ -149,7 +149,7 @@ flutter run -d web-server
 
 ---
 
-## 🐛 Known Issues, Root Causes & How to Fix Them
+##  Known Issues, Root Causes & How to Fix Them
 
 Below is a detailed breakdown of all currently open technical, architectural, security, and platform issues in the codebase, along with concrete remediation steps.
 
@@ -401,5 +401,5 @@ The following issues from [ISSUES_AND_IMPROVEMENTS.md](ISSUES_AND_IMPROVEMENTS.m
 
 ---
 
-## ⚖️ Legal Disclaimer
+## Legal Disclaimer
 The legal policy templates provided in the Privacy Center contain placeholder tags marked with `TODO` and are intended for architectural readiness. Before commercial publication or enterprise deployment, have all legal texts reviewed by a qualified attorney and ensure compliance with Syncfusion's licensing terms.
