@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import '../platform/platform_io.dart' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';

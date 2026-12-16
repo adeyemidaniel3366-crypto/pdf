@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import '../platform/platform_io.dart';
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Size, Rect;
 
@@ -20,7 +20,7 @@ import '../models/pdf_protection_settings.dart';
 import 'ocr_service_web.dart' if (dart.library.io) 'ocr_service_native.dart';
 
 import 'package:file_saver/file_saver.dart';
-import 'package:path_provider/path_provider.dart';
+import '../platform/platform_paths.dart';
 import 'saf_storage_service.dart';
 
 // Memory pressure handling
@@ -123,8 +123,8 @@ class ConversionService {
       }
     }
 
-    final docsDir = await getApplicationDocumentsDirectory();
-    final convertedDir = Directory(p.join(docsDir.path, 'converted'));
+    final docsPath = await getApplicationDocumentsPath();
+    final convertedDir = Directory(p.join(docsPath, 'converted'));
     if (!await convertedDir.exists()) {
       await convertedDir.create(recursive: true);
     }
@@ -345,15 +345,14 @@ class ConversionService {
       final dir = await getConvertedDirectory(customPath: customPath);
       return dir.path;
     } catch (_) {
-      final docs = await getApplicationDocumentsDirectory();
-      return docs.path;
+      return await getApplicationDocumentsPath();
     }
   }
 
   Future<bool> clearTempCache() async {
     if (kIsWeb) return true;
     try {
-      final tempDir = await getTemporaryDirectory();
+      final tempDir = Directory(await getTemporaryPath());
       if (!await tempDir.exists()) return true;
       await for (final entity in tempDir.list()) {
         if (entity is File) {
@@ -394,12 +393,12 @@ class ConversionService {
 
   Future<Directory?> getTempDirectory() async {
     if (kIsWeb) return null;
-    return getTemporaryDirectory();
+    return Directory(await getTemporaryPath());
   }
 
   Future<File?> writeTempFile(String name, Uint8List bytes) async {
     if (kIsWeb) return null;
-    final dir = await getTemporaryDirectory();
+    final dir = Directory(await getTemporaryPath());
     final file = File(p.join(dir.path, 'aeroconvert_${sanitizeFileName(name)}'));
     await file.writeAsBytes(bytes, flush: true);
     return file;

@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../platform/platform_io.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
