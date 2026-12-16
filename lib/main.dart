@@ -8,7 +8,7 @@ import 'providers/share_intent_provider.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/main_shell.dart';
 import 'screens/camera_screen.dart'
-    if (dart.library.html) 'screens/camera_screen_stub.dart';
+    if (dart.library.js_interop) 'screens/camera_screen_stub.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
