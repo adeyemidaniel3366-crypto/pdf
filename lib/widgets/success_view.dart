@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../platform/platform_io.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -30,6 +30,10 @@ class SuccessView extends StatelessWidget {
   });
 
   Future<void> _openFile(BuildContext context, ConversionResult result) async {
+    if (kIsWeb) {
+      await _downloadFileFallback(context, result);
+      return;
+    }
     final path = result.savedPath;
     final messenger = ScaffoldMessenger.of(context);
     if (path == null || path.isEmpty) {
@@ -78,6 +82,22 @@ class SuccessView extends StatelessWidget {
     final box = context.findRenderObject() as RenderBox?;
     final originRect = box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
 
+    if (kIsWeb) {
+      try {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile.fromData(result.bytes, name: result.filename)],
+            text: 'Converted: ${result.filename}',
+            sharePositionOrigin: originRect,
+          ),
+        );
+      } catch (_) {
+        if (context.mounted) {
+          await _downloadFileFallback(context, result);
+        }
+      }
+      return;
+    }
     if (path == null || path.isEmpty) {
       messenger.showSnackBar(
         const SnackBar(
