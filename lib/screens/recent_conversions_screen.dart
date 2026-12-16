@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../platform/platform_io.dart';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;

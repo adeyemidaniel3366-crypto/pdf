@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../platform/platform_image.dart';
 import 'dart:math';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -1418,8 +1418,8 @@ class _FilePreviewGrid extends StatelessWidget {
                                         cacheWidth: 160,
                                         fit: BoxFit.cover,
                                       )
-                                    : Image.file(
-                                        File(file.path!),
+                                    : platformFileImage(
+                                        file.path!,
                                         cacheWidth: 160,
                                         fit: BoxFit.cover,
                                       ),
